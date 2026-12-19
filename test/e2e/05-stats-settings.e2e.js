@@ -64,8 +64,13 @@ const has = (r, s) => r.some((x) => x.includes(s));
   // Ali: (40+40+45) = 125 000, Vali 125 000, Sardor 80 000
   check('xodimlar: Ali 125 000 + avans', has(r, 'Ali') && has(r, 'ulush <b>125 000') && has(r, 'avans 100 000') && has(r, 'ulush <b>80 000'), r);
 
+  r = await click(A, 'st:pick');
+  check("sanadan: ❌ o'rniga ⬅️ Orqaga", has(r, '⬅️ Orqaga') && !has(r, '❌') && has(r, 'editMessageReplyMarkup'), r);
+  r = await click(A, 'st:menu');
+  check('orqaga → statistika', has(r, 'Statistika'), r);
   await click(A, 'st:pick');
-  await send(A, du.formatDateKey(yesterday));
+  r = await send(A, du.formatDateKey(yesterday));
+  check("sanagacha: ⬅️ Orqaga", has(r, 'Qaysi sanagacha') && has(r, '⬅️ Orqaga') && !has(r, '❌'), r);
   r = await send(A, du.formatDateKey(today));
   check('oraliq: kecha–bugun = 5 ta', has(r, 'Yuvilgan mashinalar: <b>5</b>') && has(r, '(2 kun)'), r);
 
@@ -85,20 +90,65 @@ const has = (r, s) => r.some((x) => x.includes(s));
 
   // ── sozlamalar: ulush qoidalari
   r = await send(A, '⚙️ Sozlamalar');
-  check('sozlamalar', has(r, '200 000 gacha → <b>80 000') && has(r, 'undan qimmat → <b>90 000') && has(r, '19:00'), r);
-  await click(A, 'set:rules');
-  r = await send(A, '300000 80000\n* 90000\n100 50');
-  check("'*' oxirida bo'lmasa rad", has(r, 'Oxirgi qoida'), r);
-  r = await send(A, '150k 70k\n300000 0\n* 100000');
-  check('ulush 0 rad etildi', has(r, '0 dan katta'), r);
-  r = await send(A, '150k 70k\n300 000 gacha 85 000\n* 100000');
+  check('sozlamalar', has(r, '200 000 gacha → <b>80 000') && has(r, '200 000 dan qimmat → <b>90 000') && has(r, '19:00'), r);
+  r = await click(A, 'set:rules');
+  check("qoidalar ro'yxati: tugmalar bilan, matn formatisiz", has(r, '1. 200 000 gacha') && has(r, '✏️ 200 000 gacha → 80 000') && has(r, "➕ Narx chegarasi qo'shish") && !has(r, '* 90000'), r);
+  const rulesNow = async () => (await conn.collection('settings').findOne()).payRules.map((x) => [x.maxPrice, x.share]);
+
+  // ➕ yangi chegara
+  r = await click(A, 'set:r:add');
+  check("qo'shish: orqaga tugmasi, ❌ yo'q", has(r, '⬅️ Orqaga') && !has(r, '❌'), r);
+  r = await send(A, '200000');
+  check('mavjud chegara rad', has(r, 'allaqachon bor'), r);
+  r = await send(A, '300000');
+  check('ulush so\'raldi (200 000 dan 300 000 gacha)', has(r, '200 000 dan 300 000 gacha'), r);
+  r = await send(A, 'abc');
+  check("noto'g'ri summa rad", has(r, 'raqam bilan'), r);
+  r = await send(A, '85k');
+  check("tasdiq: yangi ro'yxat", has(r, '300 000 dan qimmat → <b>90 000') && has(r, '✅ Tasdiqlash'), r);
+  await click(A, 'c:ok');
+  check('qoida qo\'shildi', JSON.stringify(await rulesNow()) === JSON.stringify([[200000, 80000], [300000, 85000], [null, 90000]]), await rulesNow());
+
+  // 💰 ulush, 📏 chegara
+  r = await click(A, 'set:r:0');
+  check('qoida kartochkasi', has(r, '💰') && has(r, '📏') && has(r, '🗑') && has(r, '⬅️ Orqaga'), r);
+  r = await click(A, 'set:r:2');
+  check("oxirgi qoida: chegara/o'chirish yo'q", has(r, '💰') && !has(r, '📏') && !has(r, '🗑'), r);
+  await click(A, 'set:r:0:s');
+  r = await send(A, '70k');
+  check('ulush tasdig\'i', has(r, 'Eski') && has(r, '80 000') && has(r, '70 000'), r);
+  await click(A, 'c:ok');
+  await click(A, 'set:r:0:m');
+  r = await send(A, '300000');
+  check('chegara takror rad', has(r, 'allaqachon bor'), r);
+  await send(A, '150k');
+  await click(A, 'c:ok');
+  await click(A, 'set:r:2:s');
+  await send(A, '100000');
+  r = await click(A, 'c:ok');
+  check('ulush/chegara saqlandi', JSON.stringify(await rulesNow()) === JSON.stringify([[150000, 70000], [300000, 85000], [null, 100000]]), await rulesNow());
+
+  // 🗑 o'chirish
+  await click(A, 'set:r:add');
+  await send(A, '500k');
+  await send(A, '95k');
+  await click(A, 'c:ok');
+  r = await click(A, 'set:r:2:d');
+  check("o'chirish tasdig'i", has(r, "o'chirasizmi") && has(r, "✅ Ha, o'chirish"), r);
+  r = await click(A, 'set:r:2:dy');
+  check("o'chirildi", JSON.stringify(await rulesNow()) === JSON.stringify([[150000, 70000], [300000, 85000], [null, 100000]]) && has(r, '1. 150 000 gacha'), await rulesNow());
+  r = await click(A, 'set:r:2:dy');
   const st = await conn.collection('settings').findOne();
-  check('yangi qoidalar saqlandi', JSON.stringify(st.payRules) === JSON.stringify([{ maxPrice: 150000, share: 70000 }, { maxPrice: 300000, share: 85000 }, { maxPrice: null, share: 100000 }]), st.payRules);
+  check("oxirgi qoidani o'chirib bo'lmaydi", st.payRules.length === 3, st.payRules);
   const res = await reports.addItems(rT._id, [item('Tahoe', 250000)], adminActor);
   const repNow = await conn.collection('daily_reports').findOne({ _id: rT._id });
   check("yangi qator yangi qoida (85k), eski qator o'zgarmadi (80k)", repNow.items[1].totalShare === 85000 && repNow.items[0].totalShare === 80000, repNow.items.map((i) => i.totalShare));
 
   // ── vaqtlar
+  r = await click(A, 'set:t:r1');
+  check("vaqt: ❌ o'rniga ⬅️ Orqaga, menyu tugmalari o'chdi", has(r, '⬅️ Orqaga') && !has(r, '❌') && has(r, 'editMessageReplyMarkup'), r);
+  r = await click(A, 'set:menu');
+  check('orqaga → sozlamalar', has(r, '⚙️ <b>Sozlamalar'), r);
   await click(A, 'set:t:r1');
   r = await send(A, '25:99');
   check("noto'g'ri vaqt", has(r, "Vaqt noto'g'ri"), r);
@@ -114,6 +164,10 @@ const has = (r, s) => r.some((x) => x.includes(s));
   const jihoz = await conn.collection('categories').findOne({ name: 'Jihoz' });
   r = await click(A, `cat:w:${jihoz._id}`);
   check('Jihoz endi xodimga ham', (await conn.collection('categories').findOne({ _id: jihoz._id })).availableForEmployee === true, r);
+  r = await click(A, 'cat:add:i');
+  check("kategoriya nomi: ❌ o'rniga ⬅️ Orqaga", has(r, '⬅️ Orqaga') && !has(r, '❌') && has(r, 'editMessageReplyMarkup'), r);
+  r = await click(A, 'cat:l:i');
+  check("orqaga → kirim kategoriyalari", has(r, 'Kirim'), r);
   await click(A, 'cat:add:e');
   r = await send(A, 'Avtokimyo');
   check("yangi kategoriya qo'shildi", has(r, 'Avtokimyo'), r);

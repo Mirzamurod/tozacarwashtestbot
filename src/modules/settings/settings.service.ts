@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AuditAction, AuditEntity } from '../../common/enums';
 import { DomainError } from '../../common/errors';
+import { sortRules } from '../../common/pay-rule.util';
 import { PayRule, Settings, SETTINGS_KEY } from '../../database/schemas';
 import { AuditService } from '../audit/audit.service';
 
@@ -45,6 +46,18 @@ export class SettingsService {
   async setPayRules(rules: PayRule[], actorId: Types.ObjectId | string) {
     validatePayRules(rules);
     await this.update({ payRules: rules }, actorId, "Ulush qoidalari o'zgardi");
+  }
+
+  /** i-qoidani o'chiradi (tartiblangan ro'yxat bo'yicha). Oxirgi "qolgan hammasi" o'chirilmaydi. */
+  async deletePayRule(i: number, actorId: Types.ObjectId | string) {
+    const rules = sortRules((await this.get()).payRules);
+    const rule = rules[i];
+    if (!rule) throw new DomainError('Qoida topilmadi.');
+    if (rule.maxPrice === null) throw new DomainError("Oxirgi qoidani o'chirib bo'lmaydi.");
+    await this.setPayRules(
+      rules.filter((_, k) => k !== i).map((r) => ({ maxPrice: r.maxPrice, share: r.share })),
+      actorId,
+    );
   }
 
   async setTime(key: TimeSetting, value: string | null, actorId: Types.ObjectId | string) {

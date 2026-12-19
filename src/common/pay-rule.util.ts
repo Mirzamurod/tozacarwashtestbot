@@ -70,3 +70,8 @@ export function parsePayRulesText(
   }
   return { rules };
 }
+
+/** Chegaralilar o'sish tartibida, "qolgan hammasi" (null) oxirida */
+export function sortRules<T extends PayRuleLike>(rules: T[]): T[] {
+  return [...rules].sort((a, b) => (a.maxPrice ?? Infinity) - (b.maxPrice ?? Infinity));
+}

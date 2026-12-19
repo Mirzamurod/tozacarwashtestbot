@@ -3,6 +3,7 @@ import { Composer, InputFile } from 'grammy';
 import { formatPeriod, periodOf, PeriodKey } from '../../common/date.util';
 import { CategoryKind } from '../../common/enums';
 import { CategoriesService } from '../../modules/categories/categories.service';
+import { SettingsService } from '../../modules/settings/settings.service';
 import { ExportService } from '../../modules/stats/export.service';
 import { CB, CBR, dateFromCb } from '../callbacks';
 import { BotContext } from '../context';
@@ -10,7 +11,7 @@ import { SETTINGS_CONV } from '../conversations/settings.conversations';
 import { BTN, T } from '../texts/uz';
 import { SettingsViewsService } from '../views/settings-views.service';
 import { StatsViewsService } from '../views/stats-views.service';
-import { action, enterConversation, show } from './ui';
+import { action, enterConversation, enterFromCard, show } from './ui';
 
 /** 📊 Statistika va ⚙️ Sozlamalar (faqat admin) */
 @Injectable()
@@ -22,6 +23,7 @@ export class StatsSettingsHandler {
     private readonly settingsViews: SettingsViewsService,
     private readonly exporter: ExportService,
     private readonly categories: CategoriesService,
+    private readonly settings: SettingsService,
   ) {}
 
   register(admin: Composer<BotContext>): void {
@@ -31,7 +33,7 @@ export class StatsSettingsHandler {
       await show(ctx, this.statsViews.menu());
     });
     admin.callbackQuery(CB.statsMenu, action((ctx) => show(ctx, this.statsViews.menu())));
-    admin.callbackQuery(CB.statsPick, (ctx) => enterConversation(ctx, SETTINGS_CONV.statsRange));
+    admin.callbackQuery(CB.statsPick, (ctx) => enterFromCard(ctx, SETTINGS_CONV.statsRange));
     admin.callbackQuery(
       CBR.statsPreset,
       action((ctx) => show(ctx, this.statsViews.overview(periodOf(ctx.match![1] as PeriodKey)))),
@@ -51,13 +53,27 @@ export class StatsSettingsHandler {
       await show(ctx, this.settingsViews.menu());
     });
     admin.callbackQuery(CB.setMenu, action((ctx) => show(ctx, this.settingsViews.menu())));
-    admin.callbackQuery(CB.setRules, (ctx) => enterConversation(ctx, SETTINGS_CONV.payRules));
-    admin.callbackQuery(CBR.setTime, (ctx) => enterConversation(ctx, SETTINGS_CONV.time, ctx.match[1]));
+    admin.callbackQuery(CB.setRules, action((ctx) => show(ctx, this.settingsViews.rulesView())));
+    admin.callbackQuery(CB.setRuleAdd, (ctx) => enterFromCard(ctx, SETTINGS_CONV.ruleAdd));
+    admin.callbackQuery(CBR.setRule, async (ctx) => {
+      const [, idx, op] = ctx.match;
+      const i = Number(idx);
+      if (op === 's') return enterFromCard(ctx, SETTINGS_CONV.ruleShare, idx);
+      if (op === 'm') return enterFromCard(ctx, SETTINGS_CONV.ruleMax, idx);
+      if (op === 'dy') {
+        return action(async (c) => {
+          await this.settings.deletePayRule(i, c.user!._id);
+          await show(c, this.settingsViews.rulesView());
+        }, "🗑 O'chirildi")(ctx);
+      }
+      await action((c) => show(c, this.settingsViews.ruleCard(i, { confirmDelete: op === 'd' })))(ctx);
+    });
+    admin.callbackQuery(CBR.setTime, (ctx) => enterFromCard(ctx, SETTINGS_CONV.time, ctx.match[1]));
     admin.callbackQuery(
       CBR.catList,
       action((ctx) => show(ctx, this.settingsViews.categoryList(kindOf(ctx.match![1])))),
     );
-    admin.callbackQuery(CBR.catAdd, (ctx) => enterConversation(ctx, SETTINGS_CONV.addCategory, ctx.match[1]));
+    admin.callbackQuery(CBR.catAdd, (ctx) => enterFromCard(ctx, SETTINGS_CONV.addCategory, ctx.match[1]));
     admin.callbackQuery(
       CBR.catActive,
       action(async (ctx) => {

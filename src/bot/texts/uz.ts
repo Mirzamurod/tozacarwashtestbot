@@ -180,14 +180,17 @@ export const T = {
   },
 
   set: {
-    askRules:
-      "👷 <b>Ulush qoidalari</b>\n\n" +
-      "Har qatorda: <i>narx_chegarasi ulush</i>. Oxirgi qator: <i>* ulush</i> (qolgan hammasi).\n" +
-      "Masalan:\n<code>200000 80000\n* 90000</code>\n" +
-      "Ya'ni: 200 000 gacha (shu ham kiradi) → 80 000, undan qimmat → 90 000.\n\n" +
-      "⚠️ Faqat yangi kiritiladigan mashinalarga ta'sir qiladi.",
-    current: (text: string) => `Hozirgi:\n<code>${text}</code>`,
-    badRule: (line: string) => `Bu qatorni tushunmadim: "${line}"`,
+    askShare: (range: string, current: string) =>
+      `💰 <b>${range}</b> mashinalar uchun yangi ulush qancha?\nHozirgi: <b>${current}</b>\n\n<i>Masalan: 85000 yoki 85k</i>`,
+    askMax: (current: string, share: string) =>
+      `📏 Yangi narx chegarasini yozing.\nHozirgi: <b>${current} gacha → ${share}</b>\n\n<i>Masalan: 250000 yoki 250k</i>`,
+    askNewLimit:
+      "➕ <b>Yangi narx chegarasi</b>\n\nQaysi narxgacha bo'lgan mashinalar uchun alohida ulush belgilaysiz?\n\n<i>Masalan: 300000 yoki 300k</i>",
+    askNewShare: (range: string) => `💰 Narxi <b>${range}</b> bo'lgan mashinalar uchun ulush qancha?\n\n<i>Masalan: 85000 yoki 85k</i>`,
+    confirmRules: (list: string) => `👷 <b>Yangi ulush qoidalari:</b>\n\n${list}\n\nSaqlaysizmi?`,
+    badAmount: "Summani raqam bilan yozing. Masalan: 85000 yoki 85k",
+    limitExists: 'Bunday narx chegarasi allaqachon bor.',
+    ruleGone: "❗️ Bu qoida o'zgarib ketgan. Qaytadan urinib ko'ring.",
     askTime: (title: string, current: string) =>
       `⏰ <b>${title}</b>\nHozirgi: <b>${current}</b>\n\nYangi vaqtni yozing (masalan: <i>19:00</i>):`,
     timeOff: "🚫 O'chirish",

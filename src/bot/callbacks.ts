@@ -72,6 +72,13 @@ export const CB = {
   // sozlamalar
   setMenu: 'set:menu',
   setRules: 'set:rules',
+  /** ulush qoidasi (i — tartib raqami): kartochka / ulush / chegara / o'chirish / o'chirish tasdig'i */
+  setRule: (i: number) => `set:r:${i}`,
+  setRuleShare: (i: number) => `set:r:${i}:s`,
+  setRuleMax: (i: number) => `set:r:${i}:m`,
+  setRuleDel: (i: number) => `set:r:${i}:d`,
+  setRuleDelOk: (i: number) => `set:r:${i}:dy`,
+  setRuleAdd: 'set:r:add',
   setTime: (which: 'r1' | 'r2' | 'sum') => `set:t:${which}`,
   catList: (kind: 'e' | 'i') => `cat:l:${kind}`,
   catActive: (id: string) => `cat:a:${id}`,
@@ -177,6 +184,7 @@ export const CBR = {
   openingKassa: /^o:k:(cash|card)$/,
 
   setTime: /^set:t:(r1|r2|sum)$/,
+  setRule: /^set:r:(\d{1,2})(?::(s|m|d|dy))?$/,
   catList: /^cat:l:([ei])$/,
   catActive: new RegExp(`^cat:a:${ID}$`),
   catEmployee: new RegExp(`^cat:w:${ID}$`),
